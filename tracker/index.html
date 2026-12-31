@@ -326,6 +326,35 @@ $('pages').addEventListener('wheel', e => {
 $('brief-next').addEventListener('click', e => { e.preventDefault(); goTo($('dashboard').offsetTop); });
 
 new Image().src = 'danny-devito.svg'; // fetched early so it is ready for the show
+// Airhorns, made in the browser so there is no sound file to load. Detuned saw waves are pushed
+// hard into a clipper, which keeps them at full level the whole time.
+const HORN_TIMES = [0, 1.7, 3.6, 5.4].flatMap(s => [[s, .13], [s + .19, .13], [s + .38, .13], [s + .57, .95]]);
+function airhorns(ctx, out) {
+  const mix = ctx.createGain(), tone = ctx.createBiquadFilter(), clip = ctx.createWaveShaper();
+  mix.gain.value = .6;
+  tone.type = 'peaking'; tone.frequency.value = 1700; tone.Q.value = .8; tone.gain.value = 9;
+  clip.curve = Float32Array.from({ length: 2049 }, (_, i) => Math.tanh((i / 1024 - 1) * 5));
+  mix.connect(tone).connect(clip).connect(out);
+  const t0 = ctx.currentTime + .03;
+  for (const [at, length] of HORN_TIMES) {
+    const a = t0 + at, b = a + length, env = ctx.createGain();
+    env.gain.setValueAtTime(0, a);
+    env.gain.linearRampToValueAtTime(1, a + .012);
+    env.gain.setValueAtTime(1, b - .04);
+    env.gain.linearRampToValueAtTime(0, b);
+    env.connect(mix);
+    for (const f of [466, 471, 587, 698, 233]) {
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f * .86, a);
+      o.frequency.exponentialRampToValueAtTime(f, a + .045);
+      o.frequency.setValueAtTime(f, b - .07);
+      o.frequency.exponentialRampToValueAtTime(f * .9, b);
+      o.connect(env); o.start(a); o.stop(b);
+    }
+  }
+}
+
 // Full-screen show: warp through stars, burst, then fireworks. Click or press Esc to end it.
 $('party').addEventListener('click', () => {
   if ($('show')) return;
@@ -337,11 +366,21 @@ $('party').addEventListener('click', () => {
   show.offsetWidth; // start the fade from fully clear
   show.classList.add('on');
 
+  let audio = null, volume = null;
+  try {
+    audio = new (window.AudioContext || window.webkitAudioContext)();
+    volume = audio.createGain();
+    volume.connect(audio.destination);
+    audio.resume();
+    airhorns(audio, volume);
+  } catch { audio = null; } // no sound support: the show still plays
+
   let done = false, frame = 0;
   const end = () => {
     if (done) return;
     done = true;
     show.classList.remove('on');
+    if (audio) { volume.gain.setTargetAtTime(0, audio.currentTime, .05); setTimeout(() => audio.close(), 400); }
     removeEventListener('keydown', onKey);
     setTimeout(() => { cancelAnimationFrame(frame); removeEventListener('resize', size); show.remove(); }, 400);
   };
