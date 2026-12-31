@@ -49,10 +49,8 @@ svg text.val { fill: var(--ink); font-size: 13px; }
 #brief, main { scroll-snap-align: start; scroll-snap-stop: always; }
 #brief { height: 100%; min-height: 310px; display: flex; align-items: center; justify-content: center; padding: 20px; }
 #brief-box { width: 100%; max-width: 420px; text-align: center; }
-#brief-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 3vh, 32px) 12px; margin: clamp(16px, 3.5vh, 36px) 0; }
-#brief-stats div { display: flex; flex-direction: column-reverse; }
-#brief-stats dt { font-size: 14px; color: var(--ink-2); }
-#brief-stats dd { margin: 0; font-size: clamp(32px, 6.5vh, 68px); line-height: 1.1; font-weight: 600; }
+#brief-count { margin-top: clamp(8px, 2vh, 20px); font-size: clamp(96px, 20vh, 200px); line-height: 1.05; font-weight: 700; }
+#brief-label { font-size: 18px; margin-bottom: clamp(16px, 3.5vh, 36px); }
 #brief a { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 14px; color: var(--ink-2); text-decoration: none; }
 #brief a:hover { color: var(--ink); }
 #brief a:focus-visible { outline: 2px solid var(--series); }
@@ -117,7 +115,8 @@ svg text.val { fill: var(--ink); font-size: 13px; }
   <div id="brief-box">
     <h1 id="brief-title">Today</h1>
     <p class="muted" id="brief-date">&nbsp;</p>
-    <dl id="brief-stats"></dl>
+    <p id="brief-count">&ndash;</p>
+    <p id="brief-label">jobs applied to</p>
     <a href="#dashboard" id="brief-next">Full dashboard &darr;</a>
   </div>
 </section>
@@ -274,14 +273,8 @@ function render(data) {
 
   $('brief-date').textContent = fresh || !data.updated ? fmt(Date.parse(data.updated) || Date.now(), { weekday: 'long', month: 'long', day: 'numeric' })
     : 'Not updated yet today. Last update: ' + fmt(Date.parse(data.updated));
-  $('brief-stats').replaceChildren(...[
-    ['Applied', 'applied'], ['Heard back', 'heard'], ['Interviewing', 'interview'],
-    ['Offers', 'offer'], ['Rejected', 'rejected'], ['Paused', 'needs_user'],
-  ].map(([label, key]) => {
-    const d = el('div');
-    d.append(el('dt', {}, label), el('dd', {}, todayCount(key)));
-    return d;
-  }));
+  $('brief-count').textContent = todayCount('applied');
+  $('brief-label').textContent = todayCount('applied') === 1 ? 'job applied to' : 'jobs applied to';
 
   $('tiles').replaceChildren(...[
     ['Applied', applied, 'Total submitted', 'applied'],
@@ -319,7 +312,7 @@ function load(csv) { try { render(parse(csv)); } catch (e) { fail(e.message); } 
 
 $('file').addEventListener('change', async e => { if (e.target.files[0]) load(await e.target.files[0].text()); });
 $('pages').focus({ preventScroll: true });
-fetch('https://mnelijahre.github.io/job-dashboard/stats.csv', { cache: 'no-cache' })
+fetch('stats.csv', { cache: 'no-cache' })
   .then(r => { if (!r.ok) throw 0; return r.text(); })
   .then(load, () => fail(location.protocol === 'file:'
     ? 'A page opened straight from your computer cannot load its data by itself. Choose stats.csv from this folder to preview it.'
