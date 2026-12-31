@@ -312,7 +312,7 @@ function load(csv) { try { render(parse(csv)); } catch (e) { fail(e.message); } 
 
 $('file').addEventListener('change', async e => { if (e.target.files[0]) load(await e.target.files[0].text()); });
 $('pages').focus({ preventScroll: true });
-fetch('stats.csv', { cache: 'no-cache' })
+fetch('stats.csv?t=' + Date.now(), { cache: 'no-store' })
   .then(r => { if (!r.ok) throw 0; return r.text(); })
   .then(load, () => fail(location.protocol === 'file:'
     ? 'A page opened straight from your computer cannot load its data by itself. Choose stats.csv from this folder to preview it.'
