@@ -43,7 +43,6 @@ svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible
 svg text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
 svg text.val { fill: var(--ink); font-size: 13px; }
 .hit { fill: transparent; }
-#message input { display: block; margin-top: 12px; max-width: 100%; }
 [hidden] { display: none !important; }
 /* Two full-screen pages in one scroller. Snapping always settles on one page or the other. */
 #pages { height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: thin; scrollbar-color: var(--axis) transparent; outline: none; }
@@ -130,7 +129,6 @@ svg text.val { fill: var(--ink); font-size: 13px; }
 
   <div class="card" id="message" hidden>
     <p id="message-text"></p>
-    <input type="file" id="file" accept=".csv" aria-label="Choose stats.csv">
   </div>
 
   <div id="content" hidden>
@@ -296,13 +294,14 @@ function render(data) {
 function fail(text) { $('brief-date').textContent = 'The numbers could not be loaded.'; $('message-text').textContent = text; $('message').hidden = false; $('content').hidden = true; }
 function load(csv) { try { render(parse(csv)); } catch (e) { fail(e.message); } }
 
-$('file').addEventListener('change', async e => { if (e.target.files[0]) load(await e.target.files[0].text()); });
 $('pages').focus({ preventScroll: true });
-fetch('stats.csv?t=' + Date.now(), { cache: 'no-store' })
-  .then(r => { if (!r.ok) throw 0; return r.text(); })
-  .then(load, () => fail(location.protocol === 'file:'
-    ? 'A page opened straight from your computer cannot load its data by itself. Choose stats.csv from this folder to preview it.'
-    : 'stats.csv could not be loaded. Check that it is in the same folder as index.html.'));
+// The numbers live on the repository's "stats" branch, so they can change without rebuilding the site.
+// GitHub's API is at most a minute behind but allows 60 loads an hour per visitor; the raw file is the
+// backup and can be five minutes behind.
+const getText = (url, options) => fetch(url, { cache: 'no-store', ...options }).then(r => { if (!r.ok) throw 0; return r.text(); });
+getText('https://api.github.com/repos/mnelijahre/elijaherickson.dev/contents/stats.csv?ref=stats', { headers: { Accept: 'application/vnd.github.raw+json' } })
+  .catch(() => getText('https://raw.githubusercontent.com/mnelijahre/elijaherickson.dev/stats/stats.csv'))
+  .then(load, () => fail('The numbers could not be loaded from GitHub. Check your connection and refresh the page.'));
 
 // Page locking. Touch and keys rely on CSS snapping; a mouse wheel moves a full page per
 // scroll, because one small notch would otherwise just spring back.
