@@ -50,7 +50,8 @@ svg text.val { fill: var(--ink); font-size: 13px; }
 #brief { height: 100%; min-height: 310px; display: flex; align-items: center; justify-content: center; padding: 20px; }
 #brief-box { width: 100%; max-width: 420px; text-align: center; }
 #brief-count { margin-top: clamp(8px, 2vh, 20px); font-size: clamp(96px, 20vh, 200px); line-height: 1.05; font-weight: 700; }
-#brief-label { font-size: 18px; margin-bottom: clamp(16px, 3.5vh, 36px); }
+#brief-label { font-size: 18px; }
+#brief-quick { min-height: 21px; margin-top: 2px; margin-bottom: clamp(16px, 3.5vh, 36px); }
 #brief a { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 14px; color: var(--ink-2); text-decoration: none; }
 #brief a:hover { color: var(--ink); }
 #brief a:focus-visible { outline: 2px solid var(--series); }
@@ -117,6 +118,7 @@ svg text.val { fill: var(--ink); font-size: 13px; }
     <p class="muted" id="brief-date">&nbsp;</p>
     <p id="brief-count">&ndash;</p>
     <p id="brief-label">jobs applied to</p>
+    <p class="muted" id="brief-quick"></p>
     <a href="#dashboard" id="brief-next">Full dashboard &darr;</a>
   </div>
 </section>
@@ -261,6 +263,8 @@ function render(data) {
     : 'Not updated yet today. Last update: ' + fmt(Date.parse(data.updated));
   $('brief-count').textContent = todayCount('applied');
   $('brief-label').textContent = todayCount('applied') === 1 ? 'job applied to' : 'jobs applied to';
+  // Share of today's applications sent with LinkedIn quick apply. Blank when there are none today.
+  $('brief-quick').textContent = fresh && data.today.applied && 'quick' in data.today ? Math.round(data.today.quick / data.today.applied * 100) + '% quick apply' : '';
 
   $('tiles').replaceChildren(...[
     ['Applied', applied, 'Total submitted', 'applied'],
