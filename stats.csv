@@ -1,11 +1,11 @@
 group,name,value
 updated,date,2027-01-01
-updated,time,09:48
-status,applied,87
+updated,time,10:00
+status,applied,89
 status,interview,0
 status,offer,0
 status,rejected,7
-status,needs_user,76
+status,needs_user,74
 status,ready,0
 status,new,1
 status,skipped,48
@@ -16,8 +16,8 @@ day,2026-12-28,30
 day,2026-12-29,23
 day,2026-12-30,6
 day,2026-12-31,30
-day,2027-01-01,1
-today,applied,1
+day,2027-01-01,3
+today,applied,3
 today,heard,0
 today,interview,0
 today,offer,0
